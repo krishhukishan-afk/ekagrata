@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>एकाग्रता: मन का खेल</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1842">
+<meta name="claude:search" content="Hindi brain game inspired by Swami Vivekananda's ideas on concentration. Players pass five trials of memory, attention, self-control, logic and time sense. Dark indigo screen with saffron tiles.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#1b1842;--tile:#2d2966;--ink:#fff4e3;--saf:#ff9a2e;--ok:#4fd6a4;--no:#ff6b7a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Mukta,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px}
+h1,h2{font-family:'Tiro Devanagari Hindi',serif;margin:.3em 0;color:var(--saf)}
+h1{font-size:3rem}
+button{font:700 1.1rem Mukta,sans-serif;border:0;border-radius:10px;background:var(--tile);color:var(--ink);padding:12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink)}
+.go{background:var(--saf);color:#1b1842;width:100%;margin-top:16px}
+.grid{display:grid;gap:10px;margin-top:16px}
+.grid button{aspect-ratio:1;touch-action:manipulation}
+.grid .lit{background:var(--saf);color:#1b1842}
+.big{font-size:2.6rem;font-weight:700;margin:24px 0}
+small{display:block;font-size:.8em;opacity:.8}
+small+br{display:none}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+const m=document.getElementById('m'),$=s=>m.querySelector(s);
+const R=n=>Math.floor(Math.random()*n),mix=a=>[...a].sort(()=>Math.random()-.5);
+const wait=t=>new Promise(r=>setTimeout(r,t));
+const press=s=>new Promise(r=>m.querySelectorAll(s).forEach(b=>b.onclick=()=>r(b)));
+const bags={},draw=(k,a)=>{if(!bags[k]||!bags[k].length)bags[k]=mix(a);return bags[k].pop()};
+const W='धैर्य Patience,साहस Courage,सत्य Truth,सेवा Service,प्रेम Love,आशा Hope,ज्ञान Knowledge,शांति Peace,मेहनत Effort,दया Kindness,विश्वास Faith,अनुशासन Discipline,सम्मान Respect,क्षमा Forgiveness,लक्ष्य Goal,परिवार Family,मित्रता Friendship,स्वास्थ्य Health,समय Time,संकल्प Resolve,विनम्रता Humility,ईमानदारी Honesty,संतोष Contentment,उत्साह Zeal'.split(',');
+const P=[['आशा Hope','निराशा Despair'],['साहस Courage','भय Fear'],['सत्य Truth','झूठ Lie'],['ज्ञान Knowledge','अज्ञान Ignorance'],['शांति Peace','अशांति Unrest'],['जीत Victory','हार Defeat'],['प्रेम Love','घृणा Hatred'],['मेहनत Hard work','आलस Laziness'],['विश्वास Trust','संदेह Doubt'],['सम्मान Respect','अपमान Insult'],['सुख Joy','दुख Sorrow'],['आरंभ Beginning','अंत End'],['लाभ Gain','हानि Loss'],['विनम्रता Humility','घमंड Pride']];
+const G='रोज़ पढ़ना Reading daily,व्यायाम Exercise,समय पर सोना Sleeping on time,मदद करना Helping,बचत करना Saving,ध्यान लगाना Meditating,सच बोलना Telling the truth,आभार मानना Being grateful,पानी पीना Drinking water,गलती से सीखना Learning from mistakes'.split(',');
+const B='टालमटोल Procrastinating,झूठ बोलना Lying,चुगली करना Gossiping,फ़िज़ूलखर्ची Wasting money,देर रात फ़ोन Late night phone,घमंड करना Boasting,गुस्से में बोलना Speaking in anger,हार मान लेना Giving up'.split(',');
+const Q=[['गुस्सा आए तो? When angry?','रुककर साँस लें Pause and breathe','तुरंत जवाब दें Reply at once','चीज़ें फेंकें Throw things'],['परीक्षा पास है, डर लगे तो? Exam fear?','छोटे हिस्सों में पढ़ें Study in parts','पढ़ना छोड़ें Stop studying','रातभर चिंता करें Worry all night'],['दोस्त से गलती हो जाए? A friend errs?','अकेले में समझाएँ Tell them privately','सबके सामने हँसें Mock them','दोस्ती तोड़ें End it'],['बड़ा लक्ष्य डराए? Big goal scares you?','पहला छोटा कदम Take one small step','कल पर टालें Put it off','दूसरों से तुलना Compare'],['पहली कमाई मिले? First salary?','कुछ बचत करें Save some','सब उड़ा दें Spend all','उधार और लें Borrow more'],['कोई आलोचना करे? Criticised?','सही बात सीखें Learn what is true','लड़ पड़ें Fight','काम छोड़ दें Quit']];
+let L,lives,best=0;
+try{best=+localStorage.getItem('ek3')||0}catch(e){}
+function screen(title,q,body=''){m.innerHTML=`<p>Level ${L} · ${'❤'.repeat(lives)}</p><h2>${title}</h2><p id="q">${q}</p><div id="a">${body}</div>`}
+const btns=(a,c=1)=>`<div class="grid" style="grid-template-columns:repeat(${c},1fr)">${a.map(x=>`<button style="aspect-ratio:auto">${x}</button>`).join('')}</div>`;
+async function ask(title,q,right,wrong){
+  screen(title,q,btns(mix([right,...wrong])));
+  const sec=Math.max(7,25-L/3|0);
+  $('#a').insertAdjacentHTML('beforeend',`<p>${sec} सेकंड seconds</p>`);
+  const b=await Promise.race([press('.grid button'),wait(sec*1000)]);
+  const ok=!!b&&b.textContent===String(right);
+  $('#q').innerHTML=ok?'सही! Correct!':`सही जवाब Answer: <b>${right}</b>`;
+  await wait(1300);return ok;
+}
+const types=[
+ async()=>{const n=Math.min(3+(L/6|0),9),all=mix(W),seen=all.slice(0,n);
+  screen('शब्द याद रखो · Remember','कौन सा शब्द नहीं था, यह पूछा जाएगा। One word will be added later.',btns(seen,2));
+  await wait(Math.max(2500,n*900-L*30));
+  const three=mix(seen).slice(0,3);
+  return ask('नया शब्द कौन सा? · Which is new?','जो पहले नहीं था Not shown before',all[n],three)},
+ async()=>{const k=1+(L/5|0),p=(2+R(8))*10*k,n=3+R(3+k),x=p*n;
+  const t=draw('math',[[`रोज़ ₹${p} बचाओ तो ${n} दिन में कितने? Save ₹${p} a day for ${n} days?`,x],[`₹${x} को ${n} दोस्त बराबर बाँटें? Split ₹${x} among ${n}?`,p],[`रोज़ ${p} पन्ने, ${n} दिन, ${k*5} पन्ने बाकी। कुल? ${p} pages a day for ${n} days, ${k*5} left. Total?`,x+k*5]]);
+  return ask('जीवन का हिसाब · Life maths',t[0],t[1],[t[1]+10,t[1]-5,t[1]+n+p])},
+ async()=>ask('उल्टा शब्द · Opposite',...(()=>{const p=draw('opp',P);return[p[0],p[1],mix(P.filter(x=>x!==p)).slice(0,3).map(x=>x[1])]})()),
+ async()=>{const good=mix(G),bad=draw('bad',B);return ask('अलग पहचानो · Odd one out','कौन सी आदत नुकसान करती है? Which habit harms you?',bad,good.slice(0,L<10?3:5))},
+ async()=>{const size=L<15?3:4,len=Math.min(3+(L/5|0),size*size);
+  screen('टाइल क्रम · Tile order','क्रम याद रखो। Remember the order.',btns(Array(size*size).fill(''),size));
+  const g=[...m.querySelectorAll('.grid button')],seq=mix([...g.keys()]).slice(0,len);g.forEach(b=>b.style.aspectRatio=1);
+  await wait(800);
+  for(const i of seq){g[i].classList.add('lit');await wait(Math.max(300,650-L*10));g[i].classList.remove('lit');await wait(180)}
+  $('#q').textContent='अब आपकी बारी · Your turn';
+  for(const i of seq){const b=await press('.grid button');if(b!==g[i]){g[i].classList.add('lit');await wait(900);return false}b.classList.add('lit')}
+  await wait(400);return true},
+ async()=>{const a=1+R(5+L),d=2+R(3+(L/4|0)),mul=L>8&&R(2);let s=[a];for(let i=1;i<5;i++)s.push(mul?s[i-1]*2+d:s[i-1]+d*(L>16?i:1));const x=s.pop();
+  return ask('बढ़ते कदम · Growing steps',`${s.join(', ')}, ?`,x,[x+1,x-d,x+d+2])},
+ async()=>{const q=draw('life',Q);return ask('जीवन का फ़ैसला · Life choice',q[0],q[1],q.slice(2))}
+];
+async function play(){
+  L=1;lives=3;let last;
+  while(lives){
+    let t=draw('type',types);if(t===last)t=draw('type',types);last=t;
+    if(await t())L++;else lives--;
+  }
+  if(L>best){best=L;try{localStorage.setItem('ek3',L)}catch(e){}}
+  m.innerHTML=`<h2>खेल पूरा · Game over</h2><div class="big">Level ${L}</div><p>सबसे ऊँचा Best: ${best}</p><p>गिरकर फिर उठना ही जीवन है।<br>Life is rising again after a fall.</p><button class="go">फिर खेलो Play again</button>`;
+  $('.go').onclick=play;
+}
+m.innerHTML=`<h1>एकाग्रता</h1><p>अनंत स्तर, हर कदम थोड़ा कठिन।<br>Endless levels, each a bit harder.<br>3 जीवन 3 lives</p><p>सबसे ऊँचा Best: ${best}</p><button class="go">खेल शुरू करो Start</button>`;
+$('.go').onclick=play;
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
